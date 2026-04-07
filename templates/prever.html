@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% set active = "prever" %}
+
+{% block extra_styles %}
+.pl{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start;}
+.sg{margin-bottom:18px;}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;}
+.sl{font-size:13px;font-weight:500;color:var(--text);}
+.sv{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);background:var(--accent-bg);padding:1px 8px;border-radius:4px;}
+.hl{font-family:var(--mono);font-size:10px;color:var(--text4);margin-top:5px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--border);border-radius:2px;outline:none;border:none;padding:0;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(43,108,176,.3),0 0 0 1px rgba(43,108,176,.2);transition:box-shadow .15s;}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 1px 6px rgba(43,108,176,.4),0 0 0 3px rgba(43,108,176,.15);}
+.kr{padding-top:16px;border-top:1px solid var(--border);margin-top:6px;}
+.kl{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.kg{display:flex;gap:5px;flex-wrap:wrap;}
+.kb{width:32px;height:32px;border-radius:7px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:var(--mono);font-size:12px;cursor:pointer;transition:all .1s;display:flex;align-items:center;justify-content:center;}
+.kb:hover{background:var(--surface3);color:var(--text);}
+.kb.on{background:var(--text);color:#fff;border-color:var(--text);}
+.rb{border-radius:var(--r);padding:16px 18px;margin:16px 0 14px;border:1px solid;transition:all .3s;}
+.rb.neg{background:var(--green-bg);border-color:var(--green-bd);}
+.rb.pos{background:var(--red-bg);border-color:var(--red-bd);}
+.rt{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.rb.neg .rt{color:var(--green);}
+.rb.pos .rt{color:var(--red);}
+.rm2{font-size:16px;font-weight:600;}
+.rb.neg .rm2{color:var(--green);}
+.rb.pos .rm2{color:var(--red);}
+.pr{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.pl2{font-size:12px;color:var(--text2);width:100px;}
+.pt{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.pf{height:100%;border-radius:3px;transition:width .4s ease;}
+.pp{font-family:var(--mono);font-size:12px;width:36px;text-align:right;color:var(--text2);}
+#sc{display:block;width:100%;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);}
+.cl{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;}
+.ld{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+.sh2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.slbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);}
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="pl">
+    <div>
+      <div class="card">
+        <div class="ct">Dados do paciente</div>
+        <div class="sg"><div class="sh"><span class="sl">Glicose</span><span class="sv" id="vg">148 mg/dL</span></div><input type="range" min="50" max="200" value="148" id="rg" oninput="up()"><div class="hl">Normal &lt;100 · Pré-diabetes 100–125 · Diabetes ≥126</div></div>
+        <div class="sg"><div class="sh"><span class="sl">IMC</span><span class="sv" id="vm">33.6</span></div><input type="range" min="18" max="55" step="0.5" value="33.6" id="rm" oninput="up()"><div class="hl">Normal 18.5–24.9 · Sobrepeso 25–29.9 · Obesidade ≥30</div></div>
+        <div class="sg"><div class="sh"><span class="sl">Pressão arterial</span><span class="sv" id="vp">72 mm Hg</span></div><input type="range" min="30" max="120" value="72" id="rp" oninput="up()"><div class="hl">Normal 60–80 · Elevada 80–90 · Alta ≥90</div></div>
+        <div class="sg"><div class="sh"><span class="sl">Idade</span><span class="sv" id="va">35 anos</span></div><input type="range" min="21" max="80" value="35" id="ra" oninput="up()"></div>
+        <div class="kr"><div class="kl">K — Número de vizinhos</div><div class="kg" id="kg"></div></div>
+      </div>
+      <div id="rb" class="rb pos" style="margin-top:16px">
+        <div class="rt">Diagnóstico KNN (Python)</div>
+        <div class="rm2" id="rm2">Aguardando…</div>
+      </div>
+      <div style="margin-top:4px">
+        <div class="pr"><span class="pl2">Sem diabetes</span><div class="pt"><div class="pf" id="pb0" style="background:var(--green);width:0%"></div></div><span class="pp" id="pp0">—</span></div>
+        <div class="pr"><span class="pl2">Com diabetes</span><div class="pt"><div class="pf" id="pb1" style="background:var(--red);width:0%"></div></div><span class="pp" id="pp1">—</span></div>
+      </div>
+      <p style="font-size:10px;color:var(--text4);margin-top:12px;font-family:var(--mono)">* KNN treinado com dados reais do Pima Indians Diabetes Dataset (UCI).</p>
+    </div>
+    <div>
+      <div class="sh2">
+        <span class="slbl">Espaço de atributos</span>
+        <select id="axs" onchange="dSc()" style="font-size:12px;padding:5px 10px">
+          <option value="Glicose,IMC">Glicose × IMC</option>
+          <option value="Glicose,Idade">Glicose × Idade</option>
+          <option value="IMC,Idade">IMC × Idade</option>
+          <option value="Pressao,IMC">Pressão × IMC</option>
+        </select>
+      </div>
+      <canvas id="sc" height="400"></canvas>
+      <div class="cl">
+        <span><span class="ld" style="background:#1a6b45"></span>Sem diabetes</span>
+        <span><span class="ld" style="background:#9b1c1c"></span>Com diabetes</span>
+        <span><span class="ld" style="background:#2b6cb0"></span>Novo paciente</span>
+        <span><span class="ld" style="background:rgba(43,108,176,.25)"></span>K vizinhos</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let D=[],lnp=null,lnb=null,K=5;
+
+window.onload=async()=>{
+  const r=await fetch('/api/dados');D=await r.json();
+  buildK();up();
+};
+
+function buildK(){
+  const g=document.getElementById('kg');g.innerHTML='';
+  for(let k=1;k<=15;k++){
+    const b=document.createElement('button');b.className='kb'+(k===K?' on':'');b.textContent=k;
+    b.onclick=()=>{K=k;buildK();up();};g.appendChild(b);
+  }
+}
+
+let upTimer=null;
+function up(){
+  const np={Glicose:+document.getElementById('rg').value,IMC:+document.getElementById('rm').value,Pressao:+document.getElementById('rp').value,Idade:+document.getElementById('ra').value};
+  document.getElementById('vg').textContent=np.Glicose+' mg/dL';
+  document.getElementById('vm').textContent=np.IMC;
+  document.getElementById('vp').textContent=np.Pressao+' mm Hg';
+  document.getElementById('va').textContent=np.Idade+' anos';
+  lnp=np;
+  clearTimeout(upTimer);
+  upTimer=setTimeout(async()=>{
+    const res=await fetch('/api/prever',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...np,k:K})});
+    const data=await res.json();
+    const p0=Math.round(data.prob_neg*100),p1=Math.round(data.prob_pos*100);
+    const rb=document.getElementById('rb');rb.className='rb '+(data.classe?'pos':'neg');
+    document.getElementById('rm2').textContent=data.classe?'⚠ Com risco de diabetes':'✓ Sem risco de diabetes';
+    document.getElementById('pb0').style.width=p0+'%';document.getElementById('pb1').style.width=p1+'%';
+    document.getElementById('pp0').textContent=p0+'%';document.getElementById('pp1').textContent=p1+'%';
+    lnb=data.vizinhos;dSc();
+  },200);
+}
+
+function dSc(){
+  const canvas=document.getElementById('sc');if(!canvas||!D.length)return;
+  const ctx=canvas.getContext('2d');const W=canvas.offsetWidth||600,H=400;canvas.width=W;canvas.height=H;
+  const axes=(document.getElementById('axs')?.value||'Glicose,IMC').split(',');
+  const xK=axes[0],yK=axes[1];const pad={t:16,r:16,b:38,l:46};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const xV=D.map(r=>r[xK]),yV=D.map(r=>r[yK]);const xn=Math.min(...xV),xx=Math.max(...xV);const yn=Math.min(...yV),yx=Math.max(...yV);
+  const xp=(xx-xn)*.06,yp=(yx-yn)*.06;const tx=v=>pad.l+(v-xn+xp)/(xx-xn+2*xp)*iW;const ty=v=>pad.t+iH-(v-yn+yp)/(yx-yn+2*yp)*iH;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const x=pad.l+iW*i/5,y=pad.t+iH*i/5;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+iH);ctx.stroke();ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();}
+  ctx.strokeStyle='rgba(0,0,0,0.1)';ctx.lineWidth=1;ctx.strokeRect(pad.l,pad.t,iW,iH);
+  const lb={Glicose:'Glicose (mg/dL)',IMC:'IMC',Pressao:'Pressão (mm Hg)',Idade:'Idade (anos)'};
+  ctx.fillStyle='#a8a59f';ctx.font='11px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(lb[xK]||xK,pad.l+iW/2,H-5);
+  ctx.save();ctx.translate(12,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(lb[yK]||yK,0,0);ctx.restore();
+  if(lnb)lnb.forEach(n=>{const x=tx(n[xK]??n.Glicose),y=ty(n[yK]??n.IMC);ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='rgba(43,108,176,0.1)';ctx.fill();});
+  D.forEach(r=>{const x=tx(r[xK]),y=ty(r[yK]);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=r.Resultado===0?'rgba(26,107,69,0.45)':'rgba(155,28,28,0.45)';ctx.fill();});
+  if(lnb&&lnp){ctx.setLineDash([3,3]);lnb.forEach(n=>{ctx.beginPath();ctx.moveTo(tx(lnp[xK]),ty(lnp[yK]));ctx.lineTo(tx(n[xK]??n.Glicose),ty(n[yK]??n.IMC));ctx.strokeStyle='rgba(43,108,176,0.2)';ctx.lineWidth=1;ctx.stroke();const x=tx(n[xK]??n.Glicose),y=ty(n[yK]??n.IMC);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.strokeStyle='rgba(43,108,176,0.5)';ctx.lineWidth=1.5;ctx.stroke();});ctx.setLineDash([]);}
+  if(lnp){const nx=tx(lnp[xK]),ny=ty(lnp[yK]);ctx.beginPath();ctx.arc(nx,ny,8,0,Math.PI*2);ctx.fillStyle='rgba(43,108,176,.9)';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px Geist,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',nx,ny);ctx.textBaseline='alphabetic';}
+}
+window.addEventListener('resize',()=>{if(lnp)dSc();});
+</script>
+{% endblock %}

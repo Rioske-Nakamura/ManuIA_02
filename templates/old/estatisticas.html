@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KNN — Classificador de Diabetes</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f5f4f1;
+  --surface:   #ffffff;
+  --surface2:  #f9f8f6;
+  --surface3:  #f0efe9;
+  --border:    #e4e2da;
+  --border2:   #d0cdc3;
+  --text:      #1a1917;
+  --text2:     #6b6860;
+  --text3:     #a8a59f;
+  --text4:     #c9c6bf;
+  --accent:    #2b6cb0;
+  --accent-bg: #ebf2fb;
+  --green:     #1a6b45;
+  --green-bg:  #ecfdf5;
+  --green-bd:  #a7f3d0;
+  --red:       #9b1c1c;
+  --red-bg:    #fff5f5;
+  --red-bd:    #fca5a5;
+  --purple:    #6d28d9;
+  --purple-bg: #f5f3ff;
+  --purple-bd: #c4b5fd;
+  --r:         8px;
+  --r-lg:      12px;
+  --sans:      'Geist', sans-serif;
+  --mono:      'Geist Mono', monospace;
+  --serif:     'Instrument Serif', serif;
+  --sh-sm:     0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --sh:        0 4px 12px rgba(0,0,0,0.07),0 1px 3px rgba(0,0,0,0.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000' fill-opacity='0.018'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/svg%3E");pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;min-height:100vh;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 36px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh-sm);}
+.logo{display:flex;align-items:baseline;gap:10px;}
+.logo-title{font-family:var(--serif);font-size:18px;color:var(--text);letter-spacing:-0.01em;}
+.logo-title em{font-style:italic;color:var(--accent);}
+.logo-sep{width:1px;height:16px;background:var(--border2);align-self:center;}
+.logo-sub{font-size:11px;font-weight:500;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;}
+.header-pills{display:flex;gap:8px;align-items:center;}
+.pill{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid;}
+.pill-total{background:var(--surface2);border-color:var(--border);color:var(--text2);}
+.pill-neg{background:var(--green-bg);border-color:var(--green-bd);color:var(--green);}
+.pill-pos{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+.pill-dot{width:5px;height:5px;border-radius:50%;}
+.pill-total .pill-dot{background:var(--text3);}
+.pill-neg .pill-dot{background:var(--green);}
+.pill-pos .pill-dot{background:var(--red);}
+.tabs-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 36px;display:flex;}
+.tab{padding:12px 20px;font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;letter-spacing:.01em;}
+.tab:hover{color:var(--text2);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab.tab-brain.active{color:var(--purple);border-bottom-color:var(--purple);}
+.panel{display:none;padding:28px 36px 40px;}
+.panel.active{display:block;}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.toolbar-left{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap;}
+.toolbar-right{display:flex;gap:8px;align-items:center;}
+input[type=text],input[type=number],select{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:7px 12px;outline:none;transition:border-color .15s,box-shadow .15s;appearance:none;}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,108,176,.1);}
+#searchInput{width:220px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a8a59f' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;padding-left:32px;}
+.chips{display:flex;gap:6px;}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);color:var(--text2);background:var(--surface);transition:all .12s;font-family:var(--sans);}
+.chip:hover{background:var(--surface3);}
+.chip.c-all.on{background:var(--text);color:#fff;border-color:var(--text);}
+.chip.c-neg.on{background:var(--green-bg);color:var(--green);border-color:var(--green-bd);}
+.chip.c-pos.on{background:var(--red-bg);color:var(--red);border-color:var(--red-bd);}
+.btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .12s;font-family:var(--sans);white-space:nowrap;}
+.btn-primary{background:var(--text);color:#fff;border-color:var(--text);}
+.btn-primary:hover{background:#333;}
+.btn-outline{background:var(--surface);color:var(--text2);border-color:var(--border2);}
+.btn-outline:hover{background:var(--surface3);color:var(--text);}
+.btn-ei{background:transparent;color:var(--text4);border-color:transparent;font-size:12px;padding:4px 8px;}
+.btn-ei:hover{background:var(--accent-bg);color:var(--accent);}
+.btn-del{background:transparent;color:var(--text4);border-color:transparent;font-size:12px;padding:4px 8px;}
+.btn-del:hover{background:var(--red-bg);color:var(--red);}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:auto;max-height:calc(100vh - 250px);box-shadow:var(--sh-sm);}
+table{width:100%;border-collapse:collapse;}
+thead{position:sticky;top:0;z-index:5;}
+thead th{background:var(--surface2);padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap;transition:color .12s;}
+thead th:hover{color:var(--text2);}
+thead th.sorted{color:var(--accent);}
+.si{margin-left:4px;opacity:.5;font-size:10px;}
+thead th.sorted .si{opacity:1;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .08s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--surface2);}
+td{padding:9px 14px;font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap;}
+td.acts{font-family:var(--sans);}
+.rn{font-family:var(--mono);font-size:11px;color:var(--text4);}
+td.ed{cursor:pointer;position:relative;}
+td.ed:hover{background:var(--accent-bg);}
+td.ed:hover::after{content:'✎';position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--accent);}
+td.ed input{width:100%;padding:3px 6px;font-family:var(--mono);font-size:12px;background:var(--surface);border:1.5px solid var(--accent);border-radius:4px;color:var(--text);outline:none;box-shadow:0 0 0 3px rgba(43,108,176,.12);}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--sans);letter-spacing:.01em;border:1px solid;}
+.b-neg{background:var(--green-bg);color:var(--green);border-color:var(--green-bd);}
+.b-pos{background:var(--red-bg);color:var(--red);border-color:var(--red-bd);}
+.pag{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--text3);}
+.pag-btns{display:flex;gap:4px;}
+.pb{min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:6px;font-family:var(--mono);font-size:12px;background:var(--surface);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .1s;}
+.pb:hover:not(:disabled){background:var(--surface3);border-color:var(--border2);color:var(--text);}
+.pb.on{background:var(--text);color:#fff;border-color:var(--text);}
+.pb:disabled{opacity:.35;cursor:default;}
+.overlay{position:fixed;inset:0;background:rgba(26,25,23,.45);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:520px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:rise .2s ease;}
+@keyframes rise{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.modal-hd h2{font-family:var(--serif);font-size:19px;font-weight:400;color:var(--text);}
+.mx{width:28px;height:28px;background:var(--surface3);border:none;border-radius:6px;font-size:14px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s;}
+.mx:hover{background:var(--border);}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;}
+.fg input,.fg select{width:100%;}
+.fg .hint{font-family:var(--mono);font-size:10px;color:var(--text4);}
+.modal-ft{display:flex;gap:8px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--border);margin-top:16px;}
+.pl{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;box-shadow:var(--sh-sm);}
+.ct{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:18px;}
+.sg{margin-bottom:18px;}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;}
+.sl{font-size:13px;font-weight:500;color:var(--text);}
+.sv{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);background:var(--accent-bg);padding:1px 8px;border-radius:4px;}
+.hl{font-family:var(--mono);font-size:10px;color:var(--text4);margin-top:5px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--border);border-radius:2px;outline:none;border:none;padding:0;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(43,108,176,.3),0 0 0 1px rgba(43,108,176,.2);transition:box-shadow .15s;}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 1px 6px rgba(43,108,176,.4),0 0 0 3px rgba(43,108,176,.15);}
+.kr{padding-top:16px;border-top:1px solid var(--border);margin-top:6px;}
+.kl{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.kg{display:flex;gap:5px;flex-wrap:wrap;}
+.kb{width:32px;height:32px;border-radius:7px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:var(--mono);font-size:12px;cursor:pointer;transition:all .1s;display:flex;align-items:center;justify-content:center;}
+.kb:hover{background:var(--surface3);color:var(--text);}
+.kb.on{background:var(--text);color:#fff;border-color:var(--text);}
+.rb{border-radius:var(--r);padding:16px 18px;margin:16px 0 14px;border:1px solid;transition:all .3s;}
+.rb.neg{background:var(--green-bg);border-color:var(--green-bd);}
+.rb.pos{background:var(--red-bg);border-color:var(--red-bd);}
+.rt{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.rb.neg .rt{color:var(--green);}
+.rb.pos .rt{color:var(--red);}
+.rm{font-size:16px;font-weight:600;}
+.rb.neg .rm{color:var(--green);}
+.rb.pos .rm{color:var(--red);}
+.pr{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.pl2{font-size:12px;color:var(--text2);width:100px;}
+.pt{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.pf{height:100%;border-radius:3px;transition:width .4s ease;}
+.pp{font-family:var(--mono);font-size:12px;width:36px;text-align:right;color:var(--text2);}
+#sc{display:block;width:100%;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);}
+.cl{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;}
+.ld{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+.sh2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.slbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);}
+.sg2{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.sc2{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-sm);}
+.scl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-bottom:10px;}
+.scv{font-family:var(--serif);font-size:32px;font-weight:400;line-height:1;color:var(--text);margin-bottom:4px;}
+.scs{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.sc2.s-green .scv{color:var(--green);}
+.sc2.s-red   .scv{color:var(--red);}
+.sc2.s-blue  .scv{color:var(--accent);}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.di{margin-bottom:14px;}
+.dn{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.dr{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.dl{font-size:11px;color:var(--text3);width:90px;}
+.dt{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.df{height:100%;border-radius:3px;transition:width .6s ease;}
+.dv{font-family:var(--mono);font-size:11px;color:var(--text2);width:48px;text-align:right;}
+
+/* ═══════ CÉREBRO ═══════ */
+.brain-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+@media(max-width:900px){.brain-layout{grid-template-columns:1fr;}}
+.brain-chat{display:flex;flex-direction:column;}
+.chat-history{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;min-height:340px;max-height:420px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);}
+.chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--text4);font-size:13px;text-align:center;padding:40px;flex:1;}
+.chat-empty-icon{font-size:32px;opacity:.35;}
+.msg{display:flex;flex-direction:column;gap:3px;animation:fadeUp .18s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg-user{align-items:flex-end;}
+.msg-ai{align-items:flex-start;}
+.msg-bubble{max-width:88%;padding:9px 14px;border-radius:12px;font-size:13px;line-height:1.5;}
+.msg-user .msg-bubble{background:var(--text);color:#fff;border-radius:12px 12px 3px 12px;}
+.msg-ai .msg-bubble{background:var(--purple-bg);color:var(--text);border:1px solid var(--purple-bd);border-radius:12px 12px 12px 3px;}
+.msg-ai .msg-bubble.err{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+.msg-meta{font-size:10px;color:var(--text4);font-family:var(--mono);padding:0 4px;}
+.msg-acao{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:2px 8px;border-radius:20px;background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-bd);margin-bottom:5px;}
+.brain-input-row{display:flex;background:var(--surface);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r-lg) var(--r-lg);overflow:hidden;box-shadow:var(--sh-sm);}
+#brainInput{flex:1;border:none;border-radius:0;padding:12px 16px;font-size:13px;font-family:var(--sans);background:transparent;color:var(--text);outline:none;}
+#brainInput:focus{box-shadow:none;}
+#brainInput::placeholder{color:var(--text4);}
+.btn-brain{background:var(--purple);color:#fff;border:none;border-radius:0;padding:0 22px;font-size:13px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.btn-brain:hover{background:#5b21b6;}
+.btn-brain:disabled{background:var(--border2);color:var(--text4);cursor:default;}
+.btn-brain .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brain-sugestoes{margin-top:10px;display:flex;gap:7px;flex-wrap:wrap;}
+.sug{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid var(--purple-bd);color:var(--purple);background:var(--purple-bg);cursor:pointer;transition:all .12s;font-family:var(--sans);}
+.sug:hover{background:var(--purple);color:#fff;}
+.brain-graph-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;box-shadow:var(--sh-sm);min-height:340px;display:flex;flex-direction:column;}
+.brain-graph-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;}
+.brain-graph-title{font-family:var(--serif);font-size:17px;color:var(--text);}
+.brain-graph-desc{font-size:12px;color:var(--text3);margin-bottom:14px;line-height:1.4;min-height:18px;}
+.brain-graph-empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text4);font-size:13px;}
+.brain-graph-empty-icon{font-size:28px;opacity:.28;}
+#brainCanvas{display:none;width:100%;border-radius:6px;}
+.brain-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.br-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.br-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:6px;}
+.br-val{font-family:var(--serif);font-size:26px;color:var(--text);}
+.br-sub{font-family:var(--mono);font-size:10px;color:var(--text4);margin-top:2px;}
+.brain-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.bsg-row{padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);}
+.bsg-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:4px;}
+.bsg-val{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--text);}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;border-radius:var(--r);padding:10px 16px;font-size:13px;z-index:999;pointer-events:none;opacity:0;transform:translateY(8px);transition:all .2s;box-shadow:var(--sh);display:flex;align-items:center;gap:8px;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast::before{font-size:14px;}
+.toast.ok::before{content:'✓';color:#6ee7b7;}
+.toast.info::before{content:'·';color:#93c5fd;}
+.toast.err::before{content:'!';color:#fca5a5;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text4);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <span class="logo-title">KNN <em>Diabetes</em></span>
+    <span class="logo-sep"></span>
+    <span class="logo-sub">Classificador · IA Aplicada</span>
+  </div>
+  <div class="header-pills">
+    <span class="pill pill-total"><span class="pill-dot"></span><span id="hT">—</span> pacientes</span>
+    <span class="pill pill-neg"><span class="pill-dot"></span><span id="hN">—</span> sem diabetes</span>
+    <span class="pill pill-pos"><span class="pill-dot"></span><span id="hP">—</span> com diabetes</span>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <button class="tab active" onclick="sw('dados',this)">Dados</button>
+  <button class="tab" onclick="sw('prever',this)">Prever</button>
+  <button class="tab" onclick="sw('stats',this)">Estatísticas</button>
+  <button class="tab tab-brain" onclick="sw('cerebro',this)">✦ Cérebro</button>
+</div>
+
+<!-- STATS -->
+<div id="panel-stats" class="panel">
+  <div class="sg2">
+    <div class="sc2 s-blue"><div class="scl">Total</div><div class="scv" id="st0">—</div><div class="scs">pacientes</div></div>
+    <div class="sc2 s-green"><div class="scl">Sem diabetes</div><div class="scv" id="st1">—</div><div class="scs" id="st1p">—</div></div>
+    <div class="sc2 s-red"><div class="scl">Com diabetes</div><div class="scv" id="st2">—</div><div class="scs" id="st2p">—</div></div>
+    <div class="sc2"><div class="scl">Glicose média</div><div class="scv" id="st3">—</div><div class="scs">mg/dL</div></div>
+  </div>
+  <div class="sb">
+    <div class="card"><div class="ct">Média por atributo — por classe</div><div id="drows"></div></div>
+    <div class="card">
+      <div class="ct">Histograma de glicose</div>
+      <canvas id="hc" height="260"></canvas>
+      <div class="cl" style="margin-top:10px">
+        <span><span class="ld" style="background:#1a6b45"></span>Sem diabetes</span>
+        <span><span class="ld" style="background:#9b1c1c"></span>Com diabetes</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL -->
+<div class="overlay" id="ov" onclick="cov(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd"><h2 id="mt">Adicionar paciente</h2><button class="mx" onclick="cm()">✕</button></div>
+    <div class="fg2">
+      <div class="fg"><label>Gravidez</label><input type="number" id="fg" min="0" max="17" step="1" value="0"><span class="hint">0–17</span></div>
+      <div class="fg"><label>Glicose (mg/dL)</label><input type="number" id="fgl" min="50" max="200" step="0.1" value="120"><span class="hint">50–200</span></div>
+      <div class="fg"><label>Pressão (mm Hg)</label><input type="number" id="fp" min="20" max="120" step="0.1" value="70"><span class="hint">20–120</span></div>
+      <div class="fg"><label>Espessura da pele</label><input type="number" id="fe" min="0" max="60" step="0.1" value="20"><span class="hint">0–60 mm</span></div>
+      <div class="fg"><label>Insulina</label><input type="number" id="fi" min="0" max="600" step="0.1" value="80"><span class="hint">0–600 µU/mL</span></div>
+      <div class="fg"><label>IMC</label><input type="number" id="fm" min="18" max="55" step="0.1" value="28"><span class="hint">18–55</span></div>
+      <div class="fg"><label>Histórico familiar</label><input type="number" id="fh" min="0" max="1" step="0.01" value="0.3"><span class="hint">0.0–1.0</span></div>
+      <div class="fg"><label>Idade</label><input type="number" id="fa" min="21" max="81" step="1" value="30"><span class="hint">21–81 anos</span></div>
+    </div>
+    <div class="fg" style="margin-bottom:0"><label>Resultado</label><select id="fr"><option value="0">0 — Sem diabetes</option><option value="1">1 — Com diabetes</option></select></div>
+    <div class="modal-ft"><button class="btn btn-outline" onclick="cm()">Cancelar</button><button class="btn btn-primary" onclick="sp()">Salvar paciente</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+let D=[],F=[],sc_col='id',sc_dir=1,pg=1,fv='all',eid=null,K=5;
+let lnp=null,lnb=null;
+const PG=20;
+window.onload=async()=>{ await fetchDados(); };
+
+// ── Tabs ────────────────────────────────────────────────
+function sw(n,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+n).classList.add('active');
+  if(n==='prever'){buildK();up();}
+  if(n==='stats') rStats();
+}
+
+// ── API ─────────────────────────────────────────────────
+async function fetchDados(){const r=await fetch('/api/dados');D=await r.json();applyF();}
+async function fetchPrever(np,k){const r=await fetch('/api/prever',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...np,k})});return r.json();}
+async function fetchStats(){const r=await fetch('/api/stats');return r.json();}
+
+// ── Filtro/Sort ─────────────────────────────────────────
+const FLD=['Gravidez','Glicose','Pressao','Espessura_Pele','Insulina','IMC','Historico_Familiar','Idade','Resultado'];
+function applyF(){const q=document.getElementById('searchInput').value.toLowerCase();F=D.filter(r=>(fv==='all'||String(r.Resultado)===fv)&&(!q||FLD.some(f=>String(r[f]).includes(q))));doS();pg=1;rT();}
+function setF(v,el){fv=v;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');applyF();}
+function sb(col){if(sc_col===col)sc_dir=-sc_dir;else{sc_col=col;sc_dir=1;}doS();rT();}
+function doS(){F.sort((a,b)=>{const va=a[sc_col]??a.id,vb=b[sc_col]??b.id;return(va<vb?-1:va>vb?1:0)*sc_dir;});}
+
+// ── Tabela ──────────────────────────────────────────────
+function rT(){
+  const tb=document.getElementById('tbody'),s=(pg-1)*PG,p=F.slice(s,s+PG);
+  if(!p.length){tb.innerHTML=`<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--text3)">Nenhum resultado.</td></tr>`;rPag();return;}
+  tb.innerHTML=p.map(r=>`<tr>
+    <td class="rn">${r.id}</td>
+    ${['Gravidez','Glicose','Pressao','Espessura_Pele','Insulina','IMC','Historico_Familiar','Idade'].map(f=>`<td class="ed" ondblclick="se(${r.id},'${f}',this)">${r[f]}</td>`).join('')}
+    <td><span class="badge ${r.Resultado?'b-pos':'b-neg'}">${r.Resultado?'Com diabetes':'Sem diabetes'}</span></td>
+    <td class="acts" style="display:flex;gap:2px"><button class="btn btn-ei" onclick="oe(${r.id})">✏</button><button class="btn btn-del" onclick="dr(${r.id})">✕</button></td>
+  </tr>`).join('');
+  rPag();sH();
+}
+function rPag(){
+  const t=F.length,ps=Math.ceil(t/PG),s=(pg-1)*PG+1,e=Math.min(pg*PG,t);
+  document.getElementById('pinfo').textContent=t?`${s}–${e} de ${t} registros`:'0 resultados';
+  const b=document.getElementById('pbtns');
+  let h=`<button class="pb" onclick="gp(${pg-1})" ${pg===1?'disabled':''}>‹</button>`;
+  const rng=[];for(let p=Math.max(1,pg-2);p<=Math.min(ps,pg+2);p++)rng.push(p);
+  if(rng[0]>1)h+=`<button class="pb" onclick="gp(1)">1</button>`;
+  if(rng[0]>2)h+=`<span class="pb" style="cursor:default;border:none;color:var(--text4)">…</span>`;
+  rng.forEach(p=>h+=`<button class="pb${p===pg?' on':''}" onclick="gp(${p})">${p}</button>`);
+  if(rng[rng.length-1]<ps-1)h+=`<span class="pb" style="cursor:default;border:none;color:var(--text4)">…</span>`;
+  if(rng[rng.length-1]<ps)h+=`<button class="pb" onclick="gp(${ps})">${ps}</button>`;
+  h+=`<button class="pb" onclick="gp(${pg+1})" ${pg>=ps||!ps?'disabled':''}>›</button>`;
+  b.innerHTML=h;
+}
+function gp(p){const ps=Math.ceil(F.length/PG);if(p<1||p>ps)return;pg=p;rT();}
+function sH(){const t=D.length,p=D.filter(r=>r.Resultado===1).length;document.getElementById('hT').textContent=t;document.getElementById('hN').textContent=t-p;document.getElementById('hP').textContent=p;}
+
+// ── Edição inline ───────────────────────────────────────
+function se(id,field,td){
+  const row=D.find(r=>r.id===id),val=row[field];
+  td.innerHTML=`<input type="number" value="${val}" step="0.1" onblur="ce(${id},'${field}',this)" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value='${val}';this.blur();}" autofocus>`;
+  td.querySelector('input').select();
+}
+async function ce(id,field,inp){const v=parseFloat(inp.value);if(isNaN(v)){await fetchDados();return;}await fetch(`/api/dados/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({[field]:v})});await fetchDados();toast('Valor atualizado (modelo re-treinado)','ok');}
+
+// ── Modal ───────────────────────────────────────────────
+function openAdd(){eid=null;document.getElementById('mt').textContent='Adicionar paciente';const d={fg:0,fgl:120,fp:70,fe:20,fi:80,fm:28,fh:0.3,fa:30};Object.entries(d).forEach(([k,v])=>document.getElementById(k).value=v);document.getElementById('fr').value='0';document.getElementById('ov').classList.add('open');}
+function oe(id){eid=id;const r=D.find(x=>x.id===id);document.getElementById('mt').textContent=`Editar paciente #${id}`;document.getElementById('fg').value=r.Gravidez;document.getElementById('fgl').value=r.Glicose;document.getElementById('fp').value=r.Pressao;document.getElementById('fe').value=r.Espessura_Pele;document.getElementById('fi').value=r.Insulina;document.getElementById('fm').value=r.IMC;document.getElementById('fh').value=r.Historico_Familiar;document.getElementById('fa').value=r.Idade;document.getElementById('fr').value=r.Resultado;document.getElementById('ov').classList.add('open');}
+function cov(e){if(e.target===document.getElementById('ov'))cm();}
+function cm(){document.getElementById('ov').classList.remove('open');}
+async function sp(){
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const body={Gravidez:g('fg'),Glicose:g('fgl'),Pressao:g('fp'),Espessura_Pele:g('fe'),Insulina:g('fi'),IMC:g('fm'),Historico_Familiar:g('fh'),Idade:g('fa'),Resultado:parseInt(document.getElementById('fr').value)};
+  if(eid){await fetch(`/api/dados/${eid}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});toast('Paciente atualizado (modelo re-treinado)','ok');}
+  else{await fetch('/api/dados',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});toast('Paciente adicionado (modelo re-treinado)','ok');}
+  cm();await fetchDados();
+}
+async function dr(id){if(!confirm(`Remover paciente #${id}?`))return;await fetch(`/api/dados/${id}`,{method:'DELETE'});await fetchDados();toast('Removido','info');}
+
+// ── CSV ─────────────────────────────────────────────────
+function expCSV(){const h=['id','Gravidez','Glicose','Pressao','Espessura_Pele','Insulina','IMC','Historico_Familiar','Idade','Resultado'];const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([h.join(','),...D.map(r=>h.map(k=>r[k]).join(','))].join('\n'));a.download='diabetes_dataset.csv';a.click();toast('CSV exportado','ok');}
+
+// ── Prever ──────────────────────────────────────────────
+function buildK(){const g=document.getElementById('kg');g.innerHTML='';for(let k=1;k<=15;k++){const b=document.createElement('button');b.className='kb'+(k===K?' on':'');b.textContent=k;b.onclick=()=>{K=k;buildK();up();};g.appendChild(b);}}
+let upTimer=null;
+function up(){
+  const np={Glicose:+document.getElementById('rg').value,IMC:+document.getElementById('rm').value,Pressao:+document.getElementById('rp').value,Idade:+document.getElementById('ra').value};
+  document.getElementById('vg').textContent=np.Glicose+' mg/dL';document.getElementById('vm').textContent=np.IMC;document.getElementById('vp').textContent=np.Pressao+' mm Hg';document.getElementById('va').textContent=np.Idade+' anos';lnp=np;
+  clearTimeout(upTimer);upTimer=setTimeout(async()=>{
+    const res=await fetchPrever(np,K);const p0=Math.round(res.prob_neg*100),p1=Math.round(res.prob_pos*100);
+    const rb=document.getElementById('rb');rb.className='rb '+(res.classe?'pos':'neg');
+    document.getElementById('rm2').textContent=res.classe?'⚠ Com risco de diabetes':'✓ Sem risco de diabetes';
+    document.getElementById('pb0').style.width=p0+'%';document.getElementById('pb1').style.width=p1+'%';
+    document.getElementById('pp0').textContent=p0+'%';document.getElementById('pp1').textContent=p1+'%';
+    lnb=res.vizinhos;dSc();
+  },200);
+}
+
+// ── Scatter ─────────────────────────────────────────────
+function dSc(){
+  const canvas=document.getElementById('sc');if(!canvas||!D.length)return;
+  const ctx=canvas.getContext('2d');const W=canvas.offsetWidth||600,H=400;canvas.width=W;canvas.height=H;
+  const axes=(document.getElementById('axs')?.value||'Glicose,IMC').split(',');
+  const xK=axes[0],yK=axes[1];const pad={t:16,r:16,b:38,l:46};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const xV=D.map(r=>r[xK]),yV=D.map(r=>r[yK]);const xn=Math.min(...xV),xx=Math.max(...xV);const yn=Math.min(...yV),yx=Math.max(...yV);
+  const xp=(xx-xn)*.06,yp=(yx-yn)*.06;const tx=v=>pad.l+(v-xn+xp)/(xx-xn+2*xp)*iW;const ty=v=>pad.t+iH-(v-yn+yp)/(yx-yn+2*yp)*iH;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const x=pad.l+iW*i/5,y=pad.t+iH*i/5;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+iH);ctx.stroke();ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();}
+  ctx.strokeStyle='rgba(0,0,0,0.1)';ctx.lineWidth=1;ctx.strokeRect(pad.l,pad.t,iW,iH);
+  const lb={Glicose:'Glicose (mg/dL)',IMC:'IMC',Pressao:'Pressão (mm Hg)',Idade:'Idade (anos)'};
+  ctx.fillStyle='#a8a59f';ctx.font='11px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(lb[xK]||xK,pad.l+iW/2,H-5);
+  ctx.save();ctx.translate(12,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(lb[yK]||yK,0,0);ctx.restore();
+  if(lnb)lnb.forEach(n=>{const x=tx(n[xK]??n.Glicose),y=ty(n[yK]??n.IMC);ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='rgba(43,108,176,0.1)';ctx.fill();});
+  D.forEach(r=>{const x=tx(r[xK]),y=ty(r[yK]);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=r.Resultado===0?'rgba(26,107,69,0.45)':'rgba(155,28,28,0.45)';ctx.fill();});
+  if(lnb&&lnp){ctx.setLineDash([3,3]);lnb.forEach(n=>{ctx.beginPath();ctx.moveTo(tx(lnp[xK]),ty(lnp[yK]));ctx.lineTo(tx(n[xK]??n.Glicose),ty(n[yK]??n.IMC));ctx.strokeStyle='rgba(43,108,176,0.2)';ctx.lineWidth=1;ctx.stroke();const x=tx(n[xK]??n.Glicose),y=ty(n[yK]??n.IMC);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.strokeStyle='rgba(43,108,176,0.5)';ctx.lineWidth=1.5;ctx.stroke();});ctx.setLineDash([]);}
+  if(lnp){const nx=tx(lnp[xK]),ny=ty(lnp[yK]);ctx.beginPath();ctx.arc(nx,ny,8,0,Math.PI*2);ctx.fillStyle='rgba(43,108,176,.9)';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px Geist,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',nx,ny);ctx.textBaseline='alphabetic';}
+}
+
+// ── Stats ───────────────────────────────────────────────
+async function rStats(){
+  const s=await fetchStats();
+  document.getElementById('st0').textContent=s.total;document.getElementById('st1').textContent=s.negativos;document.getElementById('st2').textContent=s.positivos;document.getElementById('st1p').textContent=(s.negativos/s.total*100).toFixed(1)+'%';document.getElementById('st2p').textContent=(s.positivos/s.total*100).toFixed(1)+'%';document.getElementById('st3').textContent=s.medias['Glicose'].geral;
+  const mx={Glicose:200,IMC:55,Pressao:120,Insulina:300,Idade:80,Gravidez:14};
+  document.getElementById('drows').innerHTML=Object.keys(s.medias).map(f=>`<div class="di"><div class="dn">${f}</div><div class="dr"><span class="dl">Sem diabetes</span><div class="dt"><div class="df" style="background:var(--green);width:${(s.medias[f].sem_diabetes/mx[f]*100).toFixed(0)}%"></div></div><span class="dv">${s.medias[f].sem_diabetes}</span></div><div class="dr"><span class="dl">Com diabetes</span><div class="dt"><div class="df" style="background:var(--red);width:${(s.medias[f].com_diabetes/mx[f]*100).toFixed(0)}%"></div></div><span class="dv">${s.medias[f].com_diabetes}</span></div></div>`).join('');
+  dHist(s.histograma);
+}
+function dHist(hist){
+  const canvas=document.getElementById('hc');if(!canvas)return;const ctx=canvas.getContext('2d');const W=canvas.offsetWidth||440,H=260;canvas.width=W;canvas.height=H;
+  const neg=hist.neg,pos=hist.pos,bins=hist.bins;const mc=Math.max(...neg.map((v,i)=>v+pos[i]));const pad={t:10,r:10,b:32,l:38};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  for(let i=0;i<bins.length;i++){const x=pad.l+i*(iW/bins.length)+1.5,bw=iW/bins.length-3;const hn=neg[i]/mc*iH,ht=(neg[i]+pos[i])/mc*iH,hp=pos[i]/mc*iH;ctx.fillStyle='rgba(26,107,69,0.6)';ctx.fillRect(x,pad.t+iH-hn,bw,hn);ctx.fillStyle='rgba(155,28,28,0.6)';ctx.fillRect(x,pad.t+iH-ht,bw,hp);if(i%2===0){ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(bins[i],x+bw/2,H-8);}}
+  ctx.fillStyle='#c9c6bf';ctx.font='10px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText(Math.round(mc*t/4),pad.l-4,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+}
+
+// ════════════════════════════════════════════════════════
+//  CÉREBRO
+// ════════════════════════════════════════════════════════
+let brainOcupado=false;
+
+function usarSug(txt){document.getElementById('brainInput').value=txt;enviarCerebro();}
+
+async function enviarCerebro(){
+  const input = document.getElementById("brainInput").value;
+
+  const res = await fetch("/api/brain", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ pergunta: input })
+  });
+
+  const data = await res.json();
+
+  addMensagem("ai", data.resposta);
+}
+
+function addMsg(role,texto,acao,isErr){
+  const hist=document.getElementById('chatHistory');
+  const emp=document.getElementById('chatEmpty');if(emp)emp.style.display='none';
+  const msg=document.createElement('div');msg.className=`msg msg-${role}`;
+  const now=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  let inner='';
+  if(role==='ai'&&acao)inner+=`<div><span class="msg-acao">${acao}</span></div>`;
+  inner+=texto;
+  msg.innerHTML=`<div class="msg-bubble${isErr?' err':''}">${inner}</div><div class="msg-meta">${now}</div>`;
+  hist.appendChild(msg);hist.scrollTop=hist.scrollHeight;
+}
+
+function renderGrafico(data){
+  const title=document.getElementById('brainGraphTitle');
+  const desc=document.getElementById('brainGraphDesc');
+  const empty=document.getElementById('brainGraphEmpty');
+  const canvas=document.getElementById('brainCanvas');
+  const resumo=document.getElementById('brainResumoArea');
+  const statA=document.getElementById('brainStatArea');
+  const legend=document.getElementById('brainLegend');
+  // reset
+  canvas.style.display='none';resumo.innerHTML='';resumo.style.display='none';
+  statA.innerHTML='';statA.style.display='none';empty.style.display='none';legend.style.display='none';
+  title.textContent=data.titulo||'Análise';
+  desc.textContent=data.descricao||'';
+  const d=data.dados;
+  if(!d||d.tipo==='vazio'){empty.style.display='flex';return;}
+  if(d.tipo==='resumo'){
+    resumo.style.display='block';
+    resumo.innerHTML=`<div class="brain-resumo">
+      <div class="br-card"><div class="br-label">Total</div><div class="br-val">${d.total}</div><div class="br-sub">pacientes</div></div>
+      <div class="br-card"><div class="br-label">Sem diabetes</div><div class="br-val" style="color:var(--green)">${d.negativos}</div><div class="br-sub">${(d.negativos/d.total*100).toFixed(1)}%</div></div>
+      <div class="br-card"><div class="br-label">Com diabetes</div><div class="br-val" style="color:var(--red)">${d.positivos}</div><div class="br-sub">${(d.positivos/d.total*100).toFixed(1)}%</div></div>
+      <div class="br-card"><div class="br-label">Glicose média</div><div class="br-val">${d.glicose_media}</div><div class="br-sub">mg/dL</div></div>
+      <div class="br-card"><div class="br-label">IMC médio</div><div class="br-val">${d.imc_medio}</div><div class="br-sub"></div></div>
+      <div class="br-card"><div class="br-label">Idade média</div><div class="br-val">${d.idade_media}</div><div class="br-sub">anos</div></div>
+    </div>`;return;
+  }
+  if(d.tipo==='estatistica'){
+    statA.style.display='block';
+    statA.innerHTML=`<div class="brain-stat-grid">
+      <div class="bsg-row"><div class="bsg-label">Variável</div><div class="bsg-val">${d.variavel}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Média</div><div class="bsg-val">${d.media}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Mediana</div><div class="bsg-val">${d.mediana}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Desvio padrão</div><div class="bsg-val">${d.std}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Mínimo</div><div class="bsg-val">${d.min}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Máximo</div><div class="bsg-val">${d.max}</div></div>
+    </div>`;return;
+  }
+  // Canvas
+  canvas.style.display='block';
+  const W=canvas.parentElement.clientWidth-44||480,H=300;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  if(d.tipo==='histograma'){legend.style.display='flex';drawHist(ctx,d,W,H);}
+  else if(d.tipo==='dispersao'){legend.style.display='flex';drawDisp(ctx,d,W,H);}
+  else if(d.tipo==='barras'){legend.style.display='flex';drawBarras(ctx,d,W,H);}
+  else if(d.tipo==='pizza'){drawPizza(ctx,d,W,H);}
+  else if(d.tipo==='boxplot'){legend.style.display='flex';drawBoxplot(ctx,d,W,H);}
+}
+
+function drawHist(ctx,d,W,H){
+  const pad={t:16,r:16,b:36,l:44};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const mc=Math.max(...d.neg.map((v,i)=>v+d.pos[i]));
+  for(let i=0;i<d.bins.length;i++){const x=pad.l+i*(iW/d.bins.length)+1.5,bw=iW/d.bins.length-3;const hn=d.neg[i]/mc*iH,ht=(d.neg[i]+d.pos[i])/mc*iH,hp=d.pos[i]/mc*iH;ctx.fillStyle='rgba(26,107,69,0.65)';ctx.fillRect(x,pad.t+iH-hn,bw,hn);ctx.fillStyle='rgba(155,28,28,0.65)';ctx.fillRect(x,pad.t+iH-ht,bw,hp);if(i%2===0){ctx.fillStyle='#a8a59f';ctx.font='9px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.bins[i],x+bw/2,H-6);}}
+  ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText(Math.round(mc*t/4),pad.l-4,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+  ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.label,pad.l+(W-pad.l-pad.r)/2,H-2);
+}
+function drawDisp(ctx,d,W,H){
+  const pad={t:16,r:16,b:36,l:44};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const xs=d.pontos.map(p=>p.x),ys=d.pontos.map(p=>p.y);
+  const xn=Math.min(...xs),xx=Math.max(...xs),yn=Math.min(...ys),yx=Math.max(...ys);
+  const xp=(xx-xn)*.06,yp=(yx-yn)*.06;
+  const tx=v=>pad.l+(v-xn+xp)/(xx-xn+2*xp)*iW;const ty=v=>pad.t+iH-(v-yn+yp)/(yx-yn+2*yp)*iH;
+  ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;for(let i=0;i<=4;i++){const x=pad.l+iW*i/4,y=pad.t+iH*i/4;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+iH);ctx.stroke();ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();}
+  d.pontos.forEach(p=>{ctx.beginPath();ctx.arc(tx(p.x),ty(p.y),3,0,Math.PI*2);ctx.fillStyle=p.cls===0?'rgba(26,107,69,0.5)':'rgba(155,28,28,0.5)';ctx.fill();});
+  ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.label_x,pad.l+iW/2,H-2);
+  ctx.save();ctx.translate(10,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(d.label_y,0,0);ctx.restore();
+}
+function drawBarras(ctx,d,W,H){
+  const pad={t:20,r:16,b:72,l:20};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const n=d.dados.length;const mx=Math.max(...d.dados.flatMap(r=>[r.sem_diabetes,r.com_diabetes]));
+  const bw=(iW/n)*0.34,gap=iW/n;
+  d.dados.forEach((r,i)=>{
+    const cx=pad.l+gap*i+gap/2;const h0=r.sem_diabetes/mx*iH,h1=r.com_diabetes/mx*iH;
+    ctx.fillStyle='rgba(26,107,69,0.7)';ctx.fillRect(cx-bw-2,pad.t+iH-h0,bw,h0);
+    ctx.fillStyle='rgba(155,28,28,0.7)';ctx.fillRect(cx+2,pad.t+iH-h1,bw,h1);
+    ctx.fillStyle='#6b6860';ctx.font='9px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(r.campo,cx,H-8);
+  });
+  ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText((mx*t/4).toFixed(1),pad.l+30,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l+36,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+}
+function drawPizza(ctx,d,W,H){
+  const cx=W/2,cy=H/2,r=Math.min(W,H)/2-28;
+  const cores=['rgba(26,107,69,0.75)','rgba(155,28,28,0.75)'];
+  let ang=-Math.PI/2;const total=d.valores.reduce((a,b)=>a+b,0);
+  d.valores.forEach((v,i)=>{
+    const slice=v/total*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,ang,ang+slice);ctx.closePath();ctx.fillStyle=cores[i];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    const mid=ang+slice/2,lx=cx+Math.cos(mid)*(r*0.65),ly=cy+Math.sin(mid)*(r*0.65);
+    ctx.fillStyle='#fff';ctx.font='bold 12px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(d.percentuais[i]+'%',lx,ly+4);
+    const tx2=cx+Math.cos(mid)*(r+22),ty2=cy+Math.sin(mid)*(r+22);ctx.fillStyle='#6b6860';ctx.font='11px Geist,sans-serif';ctx.fillText(d.labels[i],tx2,ty2+4);
+    ang+=slice;
+  });
+}
+function drawBoxplot(ctx,d,W,H){
+  const pad={t:24,r:40,b:40,l:54};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const grupos=[{key:'sem_diabetes',label:'Sem diabetes',cor:'rgba(26,107,69,0.8)',fill:'rgba(26,107,69,0.12)'},{key:'com_diabetes',label:'Com diabetes',cor:'rgba(155,28,28,0.8)',fill:'rgba(155,28,28,0.12)'}];
+  const all=grupos.flatMap(g=>[d.dados[g.key].min,d.dados[g.key].max]);
+  const mn=Math.min(...all),mx=Math.max(...all),pv=(mx-mn)*0.1;
+  const ty=v=>pad.t+iH-(v-mn+pv)/(mx-mn+pv*2)*iH;
+  const bw=iW/4.5;
+  ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';
+  for(let t=0;t<=5;t++){const v=mn+(mx-mn)*t/5,y=ty(v);ctx.fillText(v.toFixed(1),pad.l-5,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+  grupos.forEach((g,i)=>{
+    const b=d.dados[g.key];const cx=pad.l+(i+0.5)*(iW/grupos.length);
+    const q1y=ty(b.q1),q3y=ty(b.q3),medy=ty(b.median),miny=ty(b.min),maxy=ty(b.max);
+    ctx.strokeStyle=g.cor;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,miny);ctx.lineTo(cx,q3y);ctx.stroke();ctx.beginPath();ctx.moveTo(cx,q1y);ctx.lineTo(cx,maxy);ctx.stroke();ctx.setLineDash([]);
+    [miny,maxy].forEach(y=>{ctx.beginPath();ctx.moveTo(cx-bw*0.2,y);ctx.lineTo(cx+bw*0.2,y);ctx.stroke();});
+    ctx.fillStyle=g.fill;ctx.fillRect(cx-bw/2,q3y,bw,q1y-q3y);ctx.strokeStyle=g.cor;ctx.lineWidth=1.5;ctx.strokeRect(cx-bw/2,q3y,bw,q1y-q3y);
+    ctx.strokeStyle=g.cor;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-bw/2,medy);ctx.lineTo(cx+bw/2,medy);ctx.stroke();
+    ctx.fillStyle='#6b6860';ctx.font='11px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(g.label,cx,H-8);
+  });
+  ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.save();ctx.translate(10,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(d.variavel,0,0);ctx.restore();
+}
+
+// ── Toast ───────────────────────────────────────────────
+let tTmr;
+function toast(msg,type='info'){const el=document.getElementById('toast');el.textContent=msg;el.className=`toast show ${type}`;clearTimeout(tTmr);tTmr=setTimeout(()=>el.classList.remove('show'),2800);}
+
+// ── Init ────────────────────────────────────────────────
+fetchDados();buildK();
+window.addEventListener('resize',()=>{if(lnp)dSc();});
+</script>
+</body>
+</html>

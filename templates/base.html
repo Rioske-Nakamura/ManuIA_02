@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KNN — Classificador de Diabetes</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f4f1;--surface:#ffffff;--surface2:#f9f8f6;--surface3:#f0efe9;
+  --border:#e4e2da;--border2:#d0cdc3;--text:#1a1917;--text2:#6b6860;
+  --text3:#a8a59f;--text4:#c9c6bf;--accent:#2b6cb0;--accent-bg:#ebf2fb;
+  --green:#1a6b45;--green-bg:#ecfdf5;--green-bd:#a7f3d0;
+  --red:#9b1c1c;--red-bg:#fff5f5;--red-bd:#fca5a5;
+  --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-bd:#c4b5fd;
+  --r:8px;--r-lg:12px;--sans:'Geist',sans-serif;--mono:'Geist Mono',monospace;
+  --serif:'Instrument Serif',serif;
+  --sh-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --sh:0 4px 12px rgba(0,0,0,0.07),0 1px 3px rgba(0,0,0,0.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000' fill-opacity='0.018'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/svg%3E");pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;min-height:100vh;}
+
+/* ── Header ── */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 36px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh-sm);}
+.logo{display:flex;align-items:baseline;gap:10px;}
+.logo-title{font-family:var(--serif);font-size:18px;color:var(--text);letter-spacing:-0.01em;}
+.logo-title em{font-style:italic;color:var(--accent);}
+.logo-sep{width:1px;height:16px;background:var(--border2);align-self:center;}
+.logo-sub{font-size:11px;font-weight:500;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;}
+.header-pills{display:flex;gap:8px;align-items:center;}
+.pill{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid;}
+.pill-total{background:var(--surface2);border-color:var(--border);color:var(--text2);}
+.pill-neg{background:var(--green-bg);border-color:var(--green-bd);color:var(--green);}
+.pill-pos{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+.pill-dot{width:5px;height:5px;border-radius:50%;}
+.pill-total .pill-dot{background:var(--text3);}
+.pill-neg .pill-dot{background:var(--green);}
+.pill-pos .pill-dot{background:var(--red);}
+
+/* ── Tabs ── */
+.tabs-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 36px;display:flex;}
+.tab{padding:12px 20px;font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;letter-spacing:.01em;text-decoration:none;display:inline-flex;align-items:center;}
+.tab:hover{color:var(--text2);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab.tab-brain{color:var(--text3);}
+.tab.tab-brain.active{color:var(--purple);border-bottom-color:var(--purple);}
+
+/* ── Botões ── */
+.btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .12s;font-family:var(--sans);white-space:nowrap;}
+.btn-primary{background:var(--text);color:#fff;border-color:var(--text);}
+.btn-primary:hover{background:#333;}
+.btn-outline{background:var(--surface);color:var(--text2);border-color:var(--border2);}
+.btn-outline:hover{background:var(--surface3);color:var(--text);}
+.btn-ei{background:transparent;color:var(--text4);border-color:transparent;font-size:12px;padding:4px 8px;}
+.btn-ei:hover{background:var(--accent-bg);color:var(--accent);}
+.btn-del{background:transparent;color:var(--text4);border-color:transparent;font-size:12px;padding:4px 8px;}
+.btn-del:hover{background:var(--red-bg);color:var(--red);}
+
+/* ── Inputs ── */
+input[type=text],input[type=number],select{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:7px 12px;outline:none;transition:border-color .15s,box-shadow .15s;appearance:none;}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,108,176,.1);}
+
+/* ── Card / Panel ── */
+.panel{padding:28px 36px 40px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;box-shadow:var(--sh-sm);}
+.ct{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:18px;}
+
+/* ── Badge ── */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--sans);letter-spacing:.01em;border:1px solid;}
+.b-neg{background:var(--green-bg);color:var(--green);border-color:var(--green-bd);}
+.b-pos{background:var(--red-bg);color:var(--red);border-color:var(--red-bd);}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;border-radius:var(--r);padding:10px 16px;font-size:13px;z-index:999;pointer-events:none;opacity:0;transform:translateY(8px);transition:all .2s;box-shadow:var(--sh);display:flex;align-items:center;gap:8px;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast::before{font-size:14px;}
+.toast.ok::before{content:'✓';color:#6ee7b7;}
+.toast.info::before{content:'·';color:#93c5fd;}
+.toast.err::before{content:'!';color:#fca5a5;}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text4);}
+
+{% block extra_styles %}{% endblock %}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <span class="logo-title">KNN <em>Diabetes</em></span>
+    <span class="logo-sep"></span>
+    <span class="logo-sub">Classificador · IA Aplicada</span>
+  </div>
+  <div class="header-pills">
+    <span class="pill pill-total"><span class="pill-dot"></span><span id="hT">—</span> pacientes</span>
+    <span class="pill pill-neg"><span class="pill-dot"></span><span id="hN">—</span> sem diabetes</span>
+    <span class="pill pill-pos"><span class="pill-dot"></span><span id="hP">—</span> com diabetes</span>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <a class="tab {% if active == 'dados' %}active{% endif %}" href="/">Dados</a>
+  <a class="tab {% if active == 'prever' %}active{% endif %}" href="/prever">Prever</a>
+  <a class="tab {% if active == 'estatisticas' %}active{% endif %}" href="/estatisticas">Estatísticas</a>
+  <a class="tab tab-brain {% if active == 'cerebro' %}active{% endif %}" href="/cerebro">✦ Cérebro</a>
+</div>
+
+{% block content %}{% endblock %}
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ── Utilitários globais ─────────────────────────────────
+let tTmr;
+function toast(msg, type='info'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className=`toast show ${type}`;
+  clearTimeout(tTmr);
+  tTmr=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ── Pills do header (compartilhado) ────────────────────
+async function loadHeaderStats(){
+  try {
+    const r=await fetch('/api/stats');
+    const s=await r.json();
+    document.getElementById('hT').textContent=s.total;
+    document.getElementById('hN').textContent=s.negativos;
+    document.getElementById('hP').textContent=s.positivos;
+  } catch(e){}
+}
+loadHeaderStats();
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% set active = "estatisticas" %}
+
+{% block extra_styles %}
+.sg2{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.sc2{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-sm);}
+.scl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-bottom:10px;}
+.scv{font-family:var(--serif);font-size:32px;font-weight:400;line-height:1;color:var(--text);margin-bottom:4px;}
+.scs{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.sc2.s-green .scv{color:var(--green);}
+.sc2.s-red   .scv{color:var(--red);}
+.sc2.s-blue  .scv{color:var(--accent);}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.di{margin-bottom:14px;}
+.dn{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.dr{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.dl{font-size:11px;color:var(--text3);width:90px;}
+.dt{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.df{height:100%;border-radius:3px;transition:width .6s ease;}
+.dv{font-family:var(--mono);font-size:11px;color:var(--text2);width:48px;text-align:right;}
+.cl{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;}
+.ld{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="sg2">
+    <div class="sc2 s-blue"><div class="scl">Total</div><div class="scv" id="st0">—</div><div class="scs">pacientes</div></div>
+    <div class="sc2 s-green"><div class="scl">Sem diabetes</div><div class="scv" id="st1">—</div><div class="scs" id="st1p">—</div></div>
+    <div class="sc2 s-red"><div class="scl">Com diabetes</div><div class="scv" id="st2">—</div><div class="scs" id="st2p">—</div></div>
+    <div class="sc2"><div class="scl">Glicose média</div><div class="scv" id="st3">—</div><div class="scs">mg/dL</div></div>
+  </div>
+  <div class="sb">
+    <div class="card"><div class="ct">Média por atributo — por classe</div><div id="drows"></div></div>
+    <div class="card">
+      <div class="ct">Histograma de glicose</div>
+      <canvas id="hc" height="260"></canvas>
+      <div class="cl" style="margin-top:10px">
+        <span><span class="ld" style="background:#1a6b45"></span>Sem diabetes</span>
+        <span><span class="ld" style="background:#9b1c1c"></span>Com diabetes</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.onload=async()=>{ await rStats(); };
+
+async function rStats(){
+  const s=await(await fetch('/api/stats')).json();
+  document.getElementById('st0').textContent=s.total;
+  document.getElementById('st1').textContent=s.negativos;
+  document.getElementById('st2').textContent=s.positivos;
+  document.getElementById('st1p').textContent=(s.negativos/s.total*100).toFixed(1)+'%';
+  document.getElementById('st2p').textContent=(s.positivos/s.total*100).toFixed(1)+'%';
+  document.getElementById('st3').textContent=s.medias['Glicose'].geral;
+  document.getElementById('hT').textContent=s.total;
+  document.getElementById('hN').textContent=s.negativos;
+  document.getElementById('hP').textContent=s.positivos;
+  const mx={Glicose:200,IMC:55,Pressao:120,Insulina:300,Idade:80,Gravidez:14};
+  document.getElementById('drows').innerHTML=Object.keys(s.medias).map(f=>`<div class="di"><div class="dn">${f}</div><div class="dr"><span class="dl">Sem diabetes</span><div class="dt"><div class="df" style="background:var(--green);width:${(s.medias[f].sem_diabetes/mx[f]*100).toFixed(0)}%"></div></div><span class="dv">${s.medias[f].sem_diabetes}</span></div><div class="dr"><span class="dl">Com diabetes</span><div class="dt"><div class="df" style="background:var(--red);width:${(s.medias[f].com_diabetes/mx[f]*100).toFixed(0)}%"></div></div><span class="dv">${s.medias[f].com_diabetes}</span></div></div>`).join('');
+  dHist(s.histograma);
+}
+
+function dHist(hist){
+  const canvas=document.getElementById('hc');if(!canvas)return;
+  const ctx=canvas.getContext('2d');const W=canvas.offsetWidth||440,H=260;canvas.width=W;canvas.height=H;
+  const neg=hist.neg,pos=hist.pos,bins=hist.bins;const mc=Math.max(...neg.map((v,i)=>v+pos[i]));
+  const pad={t:10,r:10,b:32,l:38};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  for(let i=0;i<bins.length;i++){
+    const x=pad.l+i*(iW/bins.length)+1.5,bw=iW/bins.length-3;
+    const hn=neg[i]/mc*iH,ht=(neg[i]+pos[i])/mc*iH,hp=pos[i]/mc*iH;
+    ctx.fillStyle='rgba(26,107,69,0.6)';ctx.fillRect(x,pad.t+iH-hn,bw,hn);
+    ctx.fillStyle='rgba(155,28,28,0.6)';ctx.fillRect(x,pad.t+iH-ht,bw,hp);
+    if(i%2===0){ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(bins[i],x+bw/2,H-8);}
+  }
+  ctx.fillStyle='#c9c6bf';ctx.font='10px Geist Mono,monospace';ctx.textAlign='right';
+  for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText(Math.round(mc*t/4),pad.l-4,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}
+}
+</script>
+{% endblock %}

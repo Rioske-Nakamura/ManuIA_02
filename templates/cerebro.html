@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% set active = "cerebro" %}
+
+{% block extra_styles %}
+.brain-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+@media(max-width:900px){.brain-layout{grid-template-columns:1fr;}}
+.brain-chat{display:flex;flex-direction:column;}
+.chat-history{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;min-height:340px;max-height:420px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);}
+.chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--text4);font-size:13px;text-align:center;padding:40px;flex:1;}
+.chat-empty-icon{font-size:32px;opacity:.35;}
+.msg{display:flex;flex-direction:column;gap:3px;animation:fadeUp .18s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg-user{align-items:flex-end;}
+.msg-ai{align-items:flex-start;}
+.msg-bubble{max-width:88%;padding:9px 14px;border-radius:12px;font-size:13px;line-height:1.5;}
+.msg-user .msg-bubble{background:var(--text);color:#fff;border-radius:12px 12px 3px 12px;}
+.msg-ai .msg-bubble{background:var(--purple-bg);color:var(--text);border:1px solid var(--purple-bd);border-radius:12px 12px 12px 3px;}
+.msg-ai .msg-bubble.err{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+.msg-meta{font-size:10px;color:var(--text4);font-family:var(--mono);padding:0 4px;}
+.msg-acao{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:2px 8px;border-radius:20px;background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-bd);margin-bottom:5px;}
+.brain-input-row{display:flex;background:var(--surface);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r-lg) var(--r-lg);overflow:hidden;box-shadow:var(--sh-sm);}
+#brainInput{flex:1;border:none;border-radius:0;padding:12px 16px;font-size:13px;font-family:var(--sans);background:transparent;color:var(--text);outline:none;}
+#brainInput:focus{box-shadow:none;}
+#brainInput::placeholder{color:var(--text4);}
+.btn-brain{background:var(--purple);color:#fff;border:none;border-radius:0;padding:0 22px;font-size:13px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.btn-brain:hover{background:#5b21b6;}
+.btn-brain:disabled{background:var(--border2);color:var(--text4);cursor:default;}
+.brain-sugestoes{margin-top:10px;display:flex;gap:7px;flex-wrap:wrap;}
+.sug{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid var(--purple-bd);color:var(--purple);background:var(--purple-bg);cursor:pointer;transition:all .12s;font-family:var(--sans);}
+.sug:hover{background:var(--purple);color:#fff;}
+.brain-graph-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;box-shadow:var(--sh-sm);min-height:340px;display:flex;flex-direction:column;}
+.brain-graph-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;}
+.brain-graph-title{font-family:var(--serif);font-size:17px;color:var(--text);}
+.brain-graph-desc{font-size:12px;color:var(--text3);margin-bottom:14px;line-height:1.4;min-height:18px;}
+.brain-graph-empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text4);font-size:13px;}
+.brain-graph-empty-icon{font-size:28px;opacity:.28;}
+#brainCanvas{display:none;width:100%;border-radius:6px;}
+.brain-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.br-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.br-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:6px;}
+.br-val{font-family:var(--serif);font-size:26px;color:var(--text);}
+.br-sub{font-family:var(--mono);font-size:10px;color:var(--text4);margin-top:2px;}
+.brain-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.bsg-row{padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);}
+.bsg-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:4px;}
+.bsg-val{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--text);}
+.cl{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;}
+.ld{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="brain-layout">
+    <div>
+      <div style="margin-bottom:14px">
+        <div style="font-family:var(--serif);font-size:20px;color:var(--text);margin-bottom:4px;">Análise por linguagem natural</div>
+        <div style="font-size:12px;color:var(--text3);line-height:1.5;">Descreva o que quer visualizar. O LLM local interpreta seu pedido e gera o gráfico automaticamente.</div>
+      </div>
+      <div class="brain-chat">
+        <div class="chat-history" id="chatHistory">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="chat-empty-icon">✦</div>
+            <div>Nenhuma consulta ainda.<br>Digite um comando abaixo.</div>
+          </div>
+        </div>
+        <div class="brain-input-row">
+          <input type="text" id="brainInput" placeholder="Ex: histograma de glicose por classe…" onkeydown="if(event.key==='Enter')enviarCerebro()">
+          <button class="btn-brain" id="brainBtn" onclick="enviarCerebro()">
+            <span id="brainBtnIcon">✦</span>
+            <span id="brainBtnTxt">Analisar</span>
+          </button>
+        </div>
+      </div>
+      <div class="brain-sugestoes">
+        <button class="sug" onclick="usarSug('histograma de glicose por classe')">Histograma glicose</button>
+        <button class="sug" onclick="usarSug('dispersão entre IMC e glicose')">IMC × Glicose</button>
+        <button class="sug" onclick="usarSug('comparar médias de todos os atributos por classe')">Médias por classe</button>
+        <button class="sug" onclick="usarSug('proporção de pacientes com e sem diabetes')">Pizza diabetes</button>
+        <button class="sug" onclick="usarSug('boxplot de idade por classe')">Boxplot idade</button>
+        <button class="sug" onclick="usarSug('resumo geral do dataset')">Resumo geral</button>
+      </div>
+    </div>
+    <div>
+      <div class="brain-graph-card" id="brainGraphCard">
+        <div class="brain-graph-hd">
+          <span class="brain-graph-title" id="brainGraphTitle">Aguardando comando…</span>
+        </div>
+        <div class="brain-graph-desc" id="brainGraphDesc"></div>
+        <div class="brain-graph-empty" id="brainGraphEmpty">
+          <div class="brain-graph-empty-icon">◻</div>
+          <div>O gráfico aparecerá aqui</div>
+        </div>
+        <canvas id="brainCanvas"></canvas>
+        <div id="brainResumoArea"></div>
+        <div id="brainStatArea"></div>
+        <div class="cl" id="brainLegend" style="display:none;margin-top:12px;">
+          <span><span class="ld" style="background:#1a6b45"></span>Sem diabetes</span>
+          <span><span class="ld" style="background:#9b1c1c"></span>Com diabetes</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function usarSug(txt){document.getElementById('brainInput').value=txt;enviarCerebro();}
+
+// SUBSTITUIR a função enviarCerebro() e addMsg() no cerebro.html
+// (linhas ~110–130) por este bloco:
+
+async function enviarCerebro() {
+  const input = document.getElementById('brainInput').value.trim();
+  if (!input) return;
+
+  addMsg('user', input);
+  document.getElementById('brainInput').value = '';
+
+  // Desabilita botão enquanto carrega
+  const btn  = document.getElementById('brainBtn');
+  const icon = document.getElementById('brainBtnIcon');
+  const txt  = document.getElementById('brainBtnTxt');
+  btn.disabled = true;
+  icon.textContent = '⏳';
+  txt.textContent  = 'Analisando…';
+
+  try {
+    const res  = await fetch('/api/brain', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ pergunta: input })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+
+    // Monta mensagem de confirmação para o chat
+    const intencao = data.intencao || {};
+    const tipoLabel = {
+      histograma:  '📊 Histograma',
+      dispersao:   '🔵 Dispersão',
+      pizza:       '🥧 Pizza',
+      barras:      '📈 Barras',
+      estatistica: '📐 Estatística',
+      resumo:      '📋 Resumo',
+    }[intencao.tipo] || '✦ Análise';
+
+    addMsg('ai', data.descricao || data.titulo || 'Gráfico gerado.', tipoLabel);
+
+    // Renderiza o gráfico
+    renderGrafico(data);
+
+  } catch (err) {
+    addMsg('ai', `Erro ao processar: ${err.message}`, null, true);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    icon.textContent = '✦';
+    txt.textContent  = 'Analisar';
+  }
+}
+
+function addMsg(role, texto, acao, isErr) {
+  const hist = document.getElementById('chatHistory');
+  const emp  = document.getElementById('chatEmpty');
+  if (emp) emp.style.display = 'none';
+
+  const msg = document.createElement('div');
+  msg.className = `msg msg-${role}`;
+
+  const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  let inner = '';
+  if (role === 'ai' && acao) inner += `<div><span class="msg-acao">${acao}</span></div>`;
+  inner += texto;
+
+  msg.innerHTML = `
+    <div class="msg-bubble${isErr ? ' err' : ''}">${inner}</div>
+    <div class="msg-meta">${now}</div>
+  `;
+
+  hist.appendChild(msg);
+  hist.scrollTop = hist.scrollHeight;
+}
+
+function renderGrafico(data){
+  const title=document.getElementById('brainGraphTitle');
+  const desc=document.getElementById('brainGraphDesc');
+  const empty=document.getElementById('brainGraphEmpty');
+  const canvas=document.getElementById('brainCanvas');
+  const resumo=document.getElementById('brainResumoArea');
+  const statA=document.getElementById('brainStatArea');
+  const legend=document.getElementById('brainLegend');
+  canvas.style.display='none';resumo.innerHTML='';resumo.style.display='none';
+  statA.innerHTML='';statA.style.display='none';empty.style.display='none';legend.style.display='none';
+  title.textContent=data.titulo||'Análise';
+  desc.textContent=data.descricao||'';
+  const d=data.dados;
+  if(!d||d.tipo==='vazio'){empty.style.display='flex';return;}
+  if(d.tipo==='resumo'){
+    resumo.style.display='block';
+    resumo.innerHTML=`<div class="brain-resumo">
+      <div class="br-card"><div class="br-label">Total</div><div class="br-val">${d.total}</div><div class="br-sub">pacientes</div></div>
+      <div class="br-card"><div class="br-label">Sem diabetes</div><div class="br-val" style="color:var(--green)">${d.negativos}</div><div class="br-sub">${(d.negativos/d.total*100).toFixed(1)}%</div></div>
+      <div class="br-card"><div class="br-label">Com diabetes</div><div class="br-val" style="color:var(--red)">${d.positivos}</div><div class="br-sub">${(d.positivos/d.total*100).toFixed(1)}%</div></div>
+      <div class="br-card"><div class="br-label">Glicose média</div><div class="br-val">${d.glicose_media}</div><div class="br-sub">mg/dL</div></div>
+      <div class="br-card"><div class="br-label">IMC médio</div><div class="br-val">${d.imc_medio}</div><div class="br-sub"></div></div>
+      <div class="br-card"><div class="br-label">Idade média</div><div class="br-val">${d.idade_media}</div><div class="br-sub">anos</div></div>
+    </div>`;return;
+  }
+  if(d.tipo==='estatistica'){
+    statA.style.display='block';
+    statA.innerHTML=`<div class="brain-stat-grid">
+      <div class="bsg-row"><div class="bsg-label">Variável</div><div class="bsg-val">${d.variavel}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Média</div><div class="bsg-val">${d.media}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Mediana</div><div class="bsg-val">${d.mediana}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Desvio padrão</div><div class="bsg-val">${d.std}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Mínimo</div><div class="bsg-val">${d.min}</div></div>
+      <div class="bsg-row"><div class="bsg-label">Máximo</div><div class="bsg-val">${d.max}</div></div>
+    </div>`;return;
+  }
+  canvas.style.display='block';
+  const W=canvas.parentElement.clientWidth-44||480,H=300;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  if(d.tipo==='histograma'){legend.style.display='flex';drawHist(ctx,d,W,H);}
+  else if(d.tipo==='dispersao'){legend.style.display='flex';drawDisp(ctx,d,W,H);}
+  else if(d.tipo==='barras'){legend.style.display='flex';drawBarras(ctx,d,W,H);}
+  else if(d.tipo==='pizza'){drawPizza(ctx,d,W,H);}
+  else if(d.tipo==='boxplot'){legend.style.display='flex';drawBoxplot(ctx,d,W,H);}
+}
+
+function drawHist(ctx,d,W,H){const pad={t:16,r:16,b:36,l:44};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;const mc=Math.max(...d.neg.map((v,i)=>v+d.pos[i]));for(let i=0;i<d.bins.length;i++){const x=pad.l+i*(iW/d.bins.length)+1.5,bw=iW/d.bins.length-3;const hn=d.neg[i]/mc*iH,ht=(d.neg[i]+d.pos[i])/mc*iH,hp=d.pos[i]/mc*iH;ctx.fillStyle='rgba(26,107,69,0.65)';ctx.fillRect(x,pad.t+iH-hn,bw,hn);ctx.fillStyle='rgba(155,28,28,0.65)';ctx.fillRect(x,pad.t+iH-ht,bw,hp);if(i%2===0){ctx.fillStyle='#a8a59f';ctx.font='9px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.bins[i],x+bw/2,H-6);}}ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText(Math.round(mc*t/4),pad.l-4,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.label,pad.l+(W-pad.l-pad.r)/2,H-2);}
+function drawDisp(ctx,d,W,H){const pad={t:16,r:16,b:36,l:44};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;const xs=d.pontos.map(p=>p.x),ys=d.pontos.map(p=>p.y);const xn=Math.min(...xs),xx=Math.max(...xs),yn=Math.min(...ys),yx=Math.max(...ys);const xp=(xx-xn)*.06,yp=(yx-yn)*.06;const tx=v=>pad.l+(v-xn+xp)/(xx-xn+2*xp)*iW;const ty=v=>pad.t+iH-(v-yn+yp)/(yx-yn+2*yp)*iH;ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;for(let i=0;i<=4;i++){const x=pad.l+iW*i/4,y=pad.t+iH*i/4;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+iH);ctx.stroke();ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke();}d.pontos.forEach(p=>{ctx.beginPath();ctx.arc(tx(p.x),ty(p.y),3,0,Math.PI*2);ctx.fillStyle=p.cls===0?'rgba(26,107,69,0.5)':'rgba(155,28,28,0.5)';ctx.fill();});ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.fillText(d.label_x,pad.l+iW/2,H-2);ctx.save();ctx.translate(10,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(d.label_y,0,0);ctx.restore();}
+function drawBarras(ctx,d,W,H){const pad={t:20,r:16,b:72,l:20};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;const n=d.dados.length;const mx=Math.max(...d.dados.flatMap(r=>[r.sem_diabetes,r.com_diabetes]));const bw=(iW/n)*0.34,gap=iW/n;d.dados.forEach((r,i)=>{const cx=pad.l+gap*i+gap/2;const h0=r.sem_diabetes/mx*iH,h1=r.com_diabetes/mx*iH;ctx.fillStyle='rgba(26,107,69,0.7)';ctx.fillRect(cx-bw-2,pad.t+iH-h0,bw,h0);ctx.fillStyle='rgba(155,28,28,0.7)';ctx.fillRect(cx+2,pad.t+iH-h1,bw,h1);ctx.fillStyle='#6b6860';ctx.font='9px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(r.campo,cx,H-8);});ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=4;t++){const y=pad.t+iH*(1-t/4);ctx.fillText((mx*t/4).toFixed(1),pad.l+30,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l+36,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}}
+function drawPizza(ctx,d,W,H){const cx=W/2,cy=H/2,r=Math.min(W,H)/2-28;const cores=['rgba(26,107,69,0.75)','rgba(155,28,28,0.75)'];let ang=-Math.PI/2;const total=d.valores.reduce((a,b)=>a+b,0);d.valores.forEach((v,i)=>{const slice=v/total*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,ang,ang+slice);ctx.closePath();ctx.fillStyle=cores[i];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();const mid=ang+slice/2,lx=cx+Math.cos(mid)*(r*0.65),ly=cy+Math.sin(mid)*(r*0.65);ctx.fillStyle='#fff';ctx.font='bold 12px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(d.percentuais[i]+'%',lx,ly+4);const tx2=cx+Math.cos(mid)*(r+22),ty2=cy+Math.sin(mid)*(r+22);ctx.fillStyle='#6b6860';ctx.font='11px Geist,sans-serif';ctx.fillText(d.labels[i],tx2,ty2+4);ang+=slice;});}
+function drawBoxplot(ctx,d,W,H){const pad={t:24,r:40,b:40,l:54};const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;const grupos=[{key:'sem_diabetes',label:'Sem diabetes',cor:'rgba(26,107,69,0.8)',fill:'rgba(26,107,69,0.12)'},{key:'com_diabetes',label:'Com diabetes',cor:'rgba(155,28,28,0.8)',fill:'rgba(155,28,28,0.12)'}];const all=grupos.flatMap(g=>[d.dados[g.key].min,d.dados[g.key].max]);const mn=Math.min(...all),mx=Math.max(...all),pv=(mx-mn)*0.1;const ty=v=>pad.t+iH-(v-mn+pv)/(mx-mn+pv*2)*iH;const bw=iW/4.5;ctx.fillStyle='#c9c6bf';ctx.font='9px Geist Mono,monospace';ctx.textAlign='right';for(let t=0;t<=5;t++){const v=mn+(mx-mn)*t/5,y=ty(v);ctx.fillText(v.toFixed(1),pad.l-5,y+3);ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();}grupos.forEach((g,i)=>{const b=d.dados[g.key];const cx=pad.l+(i+0.5)*(iW/grupos.length);const q1y=ty(b.q1),q3y=ty(b.q3),medy=ty(b.median),miny=ty(b.min),maxy=ty(b.max);ctx.strokeStyle=g.cor;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,miny);ctx.lineTo(cx,q3y);ctx.stroke();ctx.beginPath();ctx.moveTo(cx,q1y);ctx.lineTo(cx,maxy);ctx.stroke();ctx.setLineDash([]);[miny,maxy].forEach(y=>{ctx.beginPath();ctx.moveTo(cx-bw*0.2,y);ctx.lineTo(cx+bw*0.2,y);ctx.stroke();});ctx.fillStyle=g.fill;ctx.fillRect(cx-bw/2,q3y,bw,q1y-q3y);ctx.strokeStyle=g.cor;ctx.lineWidth=1.5;ctx.strokeRect(cx-bw/2,q3y,bw,q1y-q3y);ctx.strokeStyle=g.cor;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-bw/2,medy);ctx.lineTo(cx+bw/2,medy);ctx.stroke();ctx.fillStyle='#6b6860';ctx.font='11px Geist,sans-serif';ctx.textAlign='center';ctx.fillText(g.label,cx,H-8);});ctx.fillStyle='#a8a59f';ctx.font='10px Geist Mono,monospace';ctx.textAlign='center';ctx.save();ctx.translate(10,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillText(d.variavel,0,0);ctx.restore();}
+</script>
+{% endblock %}
