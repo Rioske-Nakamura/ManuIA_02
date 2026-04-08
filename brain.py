@@ -1,9 +1,4 @@
-"""
-brain.py
-========
-Responsável APENAS por se comunicar com o LLM local (llama.cpp via HTTP).
-O KNN e os dados vivem no app.py — brain.py não os duplica.
-"""
+
 
 import requests
 

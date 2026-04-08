@@ -1,31 +1,3 @@
-"""
-app.py
-======
-Servidor Flask — conecta o HTML ao Python.
-
-Estrutura de módulos
-────────────────────
-  brain.py    → comunicação com o LLM local (llama.cpp)
-  grafichs.py → geração de todos os payloads de gráfico
-  app.py      → rotas HTTP, estado dos dados, modelo KNN
-
-Rotas disponíveis
-─────────────────
-  GET  /                  → interface principal (index.html)
-  GET  /prever            → página de previsão
-  GET  /estatisticas      → página de estatísticas
-  GET  /cerebro           → página do cérebro (LLM)
-
-  GET    /api/dados        → lista todos os pacientes
-  POST   /api/dados        → adiciona paciente e re-treina
-  PUT    /api/dados/<id>   → edita paciente e re-treina
-  DELETE /api/dados/<id>   → remove paciente e re-treina
-
-  POST /api/prever         → classifica com KNN e retorna vizinhos
-  GET  /api/stats          → estatísticas agregadas do dataset
-  POST /api/brain          → interpreta pergunta via LLM e gera gráfico
-"""
-
 import os
 import json
 import re

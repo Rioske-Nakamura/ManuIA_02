@@ -1,37 +1,3 @@
-"""
-grafichs.py
-===========
-Responsável por gerar os payloads de dados para todos os gráficos do Cérebro.
-
-Cada função recebe o DataFrame completo (df) e parâmetros opcionais,
-e devolve um dict no formato que o renderGrafico() do frontend espera:
-
-{
-    "titulo":    str,
-    "descricao": str,
-    "intencao":  { "tipo": str, ... },   ← preenchido pelo chamador
-    "dados": {
-        "tipo": str,
-        ...campos específicos do tipo...
-    }
-}
-
-Tipos de gráfico suportados
-───────────────────────────
-  Clássicos  : histograma · dispersao · barras · pizza · boxplot · estatistica · resumo
-  KNN-based  : knn_fronteira · knn_vizinhos · knn_probabilidade · knn_acuracia_k
-               knn_matriz_confusao · knn_importancia_features
-
-Como o Cérebro usa este módulo
-──────────────────────────────
-  1. O LLM interpreta a pergunta e devolve um dict de intenção:
-        { "tipo": "boxplot", "campo": "Idade" }
-  2. A rota /api/brain chama:
-        from grafichs import gerar_payload
-        payload = gerar_payload(instrucao, df, modelo, scaler)
-  3. O frontend recebe o payload e chama renderGrafico(data).
-"""
-
 import numpy as np
 import pandas as pd
 from sklearn.neighbors import KNeighborsClassifier
